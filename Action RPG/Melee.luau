@@ -34,6 +34,9 @@ function Melee.M1(char: Model)
 	local hrp = char:FindFirstChild("HumanoidRootPart") :: Part
 	if not hrp then return end 
 
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+
 	local entity = EntityService.Get(char)
 	if not entity then return end 
 
@@ -44,14 +47,16 @@ function Melee.M1(char: Model)
 	local comboIndex = nextCombo(char)
 	if not comboIndex then return end 
 	
-	if MeleeComboService.IsLast(comboIndex) then
-		SlowService.Add(char, MeleeConfig.EndLag)
-	end
-	
 	CooldownService.Add("Attack" .. entity.id, MeleeConfig.Cooldown)
 	
 	task.wait(MeleeConfig.AttackDelay)
-	
+
+	if not char.Parent or humanoid.Health <= 0 or StunService.IsActive(char) then return end
+
+	if MeleeComboService.IsLast(comboIndex) then
+		SlowService.Add(char, MeleeConfig.EndLag)
+	end
+
 	-- Hitbox
 	local predictedHitbox: CFrame 
 	local player = Players:GetPlayerFromCharacter(char)
