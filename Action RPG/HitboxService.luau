@@ -5,17 +5,18 @@ local Debris = game:GetService("Debris")
 -- Settings
 local MaxPing = 0.1 -- Max ping (network ping) that gets compensated
 local MaxPredictionDistance = 6 -- Max studs the predicted position can shift
-
-local PredictionBias = 0.175 -- Extra prediction time added on top of ping
+local BasePredictionTime = 0.15 -- Fixed prediction time always added on top of ping
 local SlopeYMultiplier = 1.2  -- Boosts Y prediction on slopes/stairs (grounded only)
 
 
 local Hitbox = {}
 
+
 local function GetPredictionTime(player: Player): number
-	local rtt = math.clamp(player:GetNetworkPing() * 2, 0, MaxPing * 2)
-	return rtt + PredictionBias
+	local rtt = math.clamp(player:GetNetworkPing(), 0, MaxPing)
+	return rtt + BasePredictionTime
 end
+
 
 
 function Hitbox.GetPredictedPlayerCFrame(player: Player): CFrame?
@@ -34,15 +35,14 @@ function Hitbox.GetPredictedPlayerCFrame(player: Player): CFrame?
 	-- Horizontal
 	local horizontal = Vector3.zero
 	local flatSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+	local speed = math.min(flatSpeed, hum.WalkSpeed)
 
-	if flatSpeed >= hum.WalkSpeed * 0.7 then
-		local moveVel = hum.MoveDirection * hum.WalkSpeed
-		horizontal = Vector3.new(moveVel.X, 0, moveVel.Z) * predictionTime
-		if horizontal.Magnitude > MaxPredictionDistance then
-			horizontal = horizontal.Unit * MaxPredictionDistance
-		end
+	horizontal = hum.MoveDirection * speed * predictionTime
+	if horizontal.Magnitude > MaxPredictionDistance then
+		horizontal = horizontal.Unit * MaxPredictionDistance
 	end
 
+	
 	-- Vertical
 	local vertical = 0
 	local inAir = hum.FloorMaterial == Enum.Material.Air
