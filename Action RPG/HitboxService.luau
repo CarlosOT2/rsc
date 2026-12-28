@@ -30,6 +30,7 @@ function Hitbox.GetPredictedPlayerCFrame(player: Player): CFrame?
 	if not hum then return nil end
 
 	local predictionTime = GetPredictionTime(player)
+	local predictedPos = hrp.Position
 	local vel = hrp.AssemblyLinearVelocity
 
 	-- Horizontal
@@ -42,7 +43,6 @@ function Hitbox.GetPredictedPlayerCFrame(player: Player): CFrame?
 		horizontal = horizontal.Unit * MaxPredictionDistance
 	end
 
-	
 	-- Vertical
 	local vertical = 0
 	local inAir = hum.FloorMaterial == Enum.Material.Air
@@ -53,8 +53,11 @@ function Hitbox.GetPredictedPlayerCFrame(player: Player): CFrame?
 	end
 	vertical = math.clamp(vertical, -MaxPredictionDistance, MaxPredictionDistance)
 
+	
+	-- Current position + horizontal and vertical offsets
+	predictedPos = hrp.Position + horizontal + Vector3.new(0, vertical, 0)
+	
 	-- Prevents the predicted hitbox from sinking into the ground when moving down
-	local predictedPos = hrp.Position + horizontal + Vector3.new(0, vertical, 0)
 	if vertical < 0 then
 		local params = RaycastParams.new()
 		params.FilterDescendantsInstances = { char }
