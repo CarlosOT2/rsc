@@ -34,42 +34,39 @@ function Melee.M1(char: Model)
 	local hrp = char:FindFirstChild("HumanoidRootPart") :: Part
 	if not hrp then return end 
 
-	local humanoid = char:FindFirstChildOfClass("Humanoid")
-	if not humanoid then return end
-
 	local entity = EntityService.Get(char)
 	if not entity then return end 
 
-	if CooldownService.IsOnCooldown("Attack" .. entity.id) then return end 
+	local id = EntityService.GetId(char)
+	if not id then return end 
+
+	if not CooldownService.Wait("Attack" .. id, MeleeConfig.InputBuffer) then return end
 	if StunService.IsActive(char) then return end 
 	if SlowService.IsActive(char) then return end 
 
 	local comboIndex = nextCombo(char)
 	if not comboIndex then return end 
-	
-	CooldownService.Add("Attack" .. entity.id, MeleeConfig.Cooldown)
-	
-	task.wait(MeleeConfig.AttackDelay)
-
-	if not char.Parent or humanoid.Health <= 0 or StunService.IsActive(char) then return end
 
 	if MeleeComboService.IsLast(comboIndex) then
 		SlowService.Add(char, MeleeConfig.EndLag)
 	end
 
-	-- Hitbox
-	local predictedHitbox: CFrame 
-	local player = Players:GetPlayerFromCharacter(char)
-	if player then
-		predictedHitbox = HitboxService.GetPredictedPlayerCFrame(player)
-	else
-		predictedHitbox = hrp.CFrame
-	end
+	CooldownService.Add("Attack" .. id, MeleeConfig.Cooldown)
 	
-	HitboxService.Debug(predictedHitbox * MeleeConfig.HitboxOffset, MeleeConfig.HitboxSize)
+	task.wait(MeleeConfig.AttackDelay)
+	
+	-- Hitbox
+	local player = Players:GetPlayerFromCharacter(char)
+
+	local origin: CFrame? = if player then HitboxService.GetPredictedPlayerCFrame(player) else hrp.CFrame 
+	if not origin then return end
+
+	local hitboxCFrame = origin * MeleeConfig.HitboxOffset
+	
+	HitboxService.Debug(hitboxCFrame, MeleeConfig.HitboxSize)
 	Network.Event.Attack:Fire(char, comboIndex)
 
-	local targets = HitboxService.Cast(predictedHitbox * MeleeConfig.HitboxOffset, MeleeConfig.HitboxSize, {char})
+	local targets = HitboxService.Cast(hitboxCFrame, MeleeConfig.HitboxSize, {char})
 	for _, target in ipairs(targets) do
 		local hum = target:FindFirstChildOfClass("Humanoid") :: Humanoid
 		if not hum then continue end
