@@ -7,9 +7,12 @@ local Players = game:GetService("Players")
 local HitboxService = require(ReplicatedStorage.Shared.Services.HitboxService)
 local CooldownService = require(ReplicatedStorage.Shared.Services.CooldownService)
 local EntityService = require(ServerScriptService.Services.Entity.EntityService)
+local HitService = require(ServerScriptService.Services.Combat.HitService)
 local MeleeComboService = require(ReplicatedStorage.Shared.Services.MeleeComboService)
 local SlowService = require(ServerScriptService.Services.Combat.SlowService)
+local Debug = require(ReplicatedStorage.Shared.Utils.Debug)
 local StunService = require(ServerScriptService.Services.Combat.StunService)
+local EffectsService = require(ServerScriptService.Services.EffectsService)
 -- Config
 local MeleeConfig = require(ReplicatedStorage.Shared.Config.Melee)
 -- Modules
@@ -63,15 +66,18 @@ function Melee.M1(char: Model)
 
 	local hitboxCFrame = origin * MeleeConfig.HitboxOffset
 	
-	HitboxService.Debug(hitboxCFrame, MeleeConfig.HitboxSize)
-	Network.Event.Attack:Fire(char, comboIndex)
+	Debug.Box(hitboxCFrame, MeleeConfig.HitboxSize)
+	EffectsService.PlayAll("Melee" .. comboIndex, char)
 
 	local targets = HitboxService.Cast(hitboxCFrame, MeleeConfig.HitboxSize, {char})
 	for _, target in ipairs(targets) do
 		local hum = target:FindFirstChildOfClass("Humanoid") :: Humanoid
 		if not hum then continue end
 		
-		hum:TakeDamage(MeleeConfig.Damage)
+		local hrp = target:FindFirstChild("HumanoidRootPart") :: Part
+		if not hrp then return end
+		
+		HitService.Apply(target, MeleeConfig.Damage, MeleeConfig.StunDuration)
 	end	
 end
 
